@@ -1,0 +1,1247 @@
+{
+  "info": {
+    "name": "DevConnect Lab 01 - Group A",
+    "description": "Seed two matching skills as described in the README. Set the skill ID variables and run both folders in order against a disposable PostgreSQL database. The collection creates sample developers and projects.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "developerId",
+      "value": ""
+    },
+    {
+      "key": "projectId",
+      "value": ""
+    },
+    {
+      "key": "otherDeveloperId",
+      "value": ""
+    },
+    {
+      "key": "otherProjectId",
+      "value": ""
+    },
+    {
+      "key": "developerCreatedAt",
+      "value": ""
+    },
+    {
+      "key": "projectCreatedAt",
+      "value": ""
+    },
+    {
+      "key": "skillId1",
+      "value": "1"
+    },
+    {
+      "key": "skillId2",
+      "value": "2"
+    },
+    {
+      "key": "skillName",
+      "value": "lab01-java"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Developer API",
+      "item": [
+        {
+          "name": "Create developer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"runId\", String(Date.now()));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Create developer\", () => {",
+                  "    if (pm.response.code !== 201) throw new Error(\"Expected 201, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Object.keys(data).sort().join(\",\") === \"bio,createdAt,developerId,email,githubUrl,linkedInUrl,name,phoneNumber,skillIds,updatedAt,yearsOfExperience\")) throw new Error(\"Unexpected response DTO fields\");",
+                  "    if (!(Array.isArray(data.skillIds) && data.skillIds.length === 2 && data.skillIds.includes(Number(pm.variables.get('skillId1'))) && data.skillIds.includes(Number(pm.variables.get('skillId2'))))) throw new Error(\"Expected both skill IDs exactly once\");",
+                  "    if (!(data.developerId > 0 && data.createdAt && data.updatedAt && data.yearsOfExperience === 2.5)) throw new Error(\"Invalid ID, timestamps or experience\");",
+                  "    pm.collectionVariables.set(\"developerId\", String(data.developerId));",
+                  "    pm.collectionVariables.set(\"developerCreatedAt\", data.createdAt);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ada Lab\",\n  \"email\": \"lab-{{runId}}@example.com\",\n  \"phoneNumber\": \"+1{{runId}}\",\n  \"bio\": \"I build APIs.\",\n  \"githubUrl\": \"https://github.com/example\",\n  \"linkedInUrl\": \"https://www.linkedin.com/in/example\",\n  \"yearsOfExperience\": 2.5,\n  \"skillIds\": [\n    {{skillId1}},\n    {{skillId2}},\n    {{skillId1}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create second developer fixture",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Create second developer fixture\", () => {",
+                  "    if (pm.response.code !== 201) throw new Error(\"Expected 201, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"otherDeveloperId\", String(data.developerId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ben Lab\",\n  \"email\": \"other-{{runId}}@example.com\",\n  \"phoneNumber\": \"+2{{runId}}\",\n  \"bio\": \"I build tools.\",\n  \"yearsOfExperience\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Retrieve developer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Retrieve developer\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Object.keys(data).sort().join(\",\") === \"bio,createdAt,developerId,email,githubUrl,linkedInUrl,name,phoneNumber,skillIds,updatedAt,yearsOfExperience\")) throw new Error(\"Unexpected response DTO fields\");",
+                  "    if (!(data.developerId === Number(pm.collectionVariables.get(\"developerId\")))) throw new Error(\"Wrong developer\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+          }
+        },
+        {
+          "name": "List developers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 List developers\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(data.filter(item => item.developerId === Number(pm.collectionVariables.get(\"developerId\"))).length === 1)) throw new Error(\"Missing or repeated developer\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/developers"
+          }
+        },
+        {
+          "name": "Reject duplicate email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Reject duplicate email\", () => {",
+                  "    if (pm.response.code !== 409) throw new Error(\"Expected 409, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ada Lab\",\n  \"email\": \"lab-{{runId}}@example.com\",\n  \"phoneNumber\": \"+3{{runId}}\",\n  \"bio\": \"I build APIs.\",\n  \"githubUrl\": \"https://github.com/example\",\n  \"linkedInUrl\": \"https://www.linkedin.com/in/example\",\n  \"yearsOfExperience\": 2.5,\n  \"skillIds\": [\n    {{skillId1}},\n    {{skillId2}},\n    {{skillId1}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject duplicate phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Reject duplicate phone\", () => {",
+                  "    if (pm.response.code !== 409) throw new Error(\"Expected 409, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ada Lab\",\n  \"email\": \"different-{{runId}}@example.com\",\n  \"phoneNumber\": \"+1{{runId}}\",\n  \"bio\": \"I build APIs.\",\n  \"githubUrl\": \"https://github.com/example\",\n  \"linkedInUrl\": \"https://www.linkedin.com/in/example\",\n  \"yearsOfExperience\": 2.5,\n  \"skillIds\": [\n    {{skillId1}},\n    {{skillId2}},\n    {{skillId1}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Replace developer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Replace developer\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Object.keys(data).sort().join(\",\") === \"bio,createdAt,developerId,email,githubUrl,linkedInUrl,name,phoneNumber,skillIds,updatedAt,yearsOfExperience\")) throw new Error(\"Unexpected response DTO fields\");",
+                  "    if (!(Array.isArray(data.skillIds) && data.skillIds.length === 2 && data.skillIds.includes(Number(pm.variables.get('skillId1'))) && data.skillIds.includes(Number(pm.variables.get('skillId2'))))) throw new Error(\"Expected both skill IDs exactly once\");",
+                  "    if (!(data.name === \"Ada Updated\" && data.email === \"updated-\" + pm.collectionVariables.get(\"runId\") + \"@example.com\" && data.bio === \"I build Spring Boot APIs.\" && data.yearsOfExperience === 3 && data.linkedInUrl === null)) throw new Error(\"PUT did not replace developer fields\");",
+                  "    if (!(data.developerId === Number(pm.collectionVariables.get(\"developerId\")) && data.createdAt === pm.collectionVariables.get(\"developerCreatedAt\"))) throw new Error(\"PUT changed generated fields\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ada Updated\",\n  \"email\": \"updated-{{runId}}@example.com\",\n  \"phoneNumber\": \"+1{{runId}}\",\n  \"bio\": \"I build Spring Boot APIs.\",\n  \"githubUrl\": \"https://github.com/example-updated\",\n  \"yearsOfExperience\": 3,\n  \"skillIds\": [\n    {{skillId1}},\n    {{skillId2}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Patch developer link to null",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Patch developer link to null\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Object.keys(data).sort().join(\",\") === \"bio,createdAt,developerId,email,githubUrl,linkedInUrl,name,phoneNumber,skillIds,updatedAt,yearsOfExperience\")) throw new Error(\"Unexpected response DTO fields\");",
+                  "    if (!(Array.isArray(data.skillIds) && data.skillIds.length === 2 && data.skillIds.includes(Number(pm.variables.get('skillId1'))) && data.skillIds.includes(Number(pm.variables.get('skillId2'))))) throw new Error(\"Expected both skill IDs exactly once\");",
+                  "    if (!(data.githubUrl === null && data.name === \"Ada Updated\" && data.bio === \"I build Spring Boot APIs.\" && data.yearsOfExperience === 3 && data.createdAt === pm.collectionVariables.get(\"developerCreatedAt\"))) throw new Error(\"PATCH did not clear the link or preserve omitted fields\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"githubUrl\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject null developer name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject null developer name\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject null developer skills",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject null developer skills\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillIds\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject missing skill relationship",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject missing skill relationship\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Should roll back\",\n  \"skillIds\": [\n    9007199254740991\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject conflicting developer update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Reject conflicting developer update\", () => {",
+                  "    if (pm.response.code !== 409) throw new Error(\"Expected 409, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"other-{{runId}}@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject developer generated field",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject developer generated field\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"developerId\": 42\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Search matching developers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Search matching developers\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(data.filter(item => item.developerId === Number(pm.collectionVariables.get(\"developerId\"))).length === 1)) throw new Error(\"Matching developer missing or repeated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/developers/search?skill={{skillName}}"
+          }
+        },
+        {
+          "name": "Search nonmatching developers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Search nonmatching developers\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Array.isArray(data) && data.length === 0)) throw new Error(\"Expected empty developer search\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/developers/search?skill=no-such-lab-skill"
+          }
+        },
+        {
+          "name": "Clear developer skills",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Clear developer skills\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(data.skillIds.length === 0 && data.name === \"Ada Updated\")) throw new Error(\"Expected skills cleared and other fields retained\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Retrieve unknown developer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Retrieve unknown developer\", () => {",
+                  "    if (pm.response.code !== 404) throw new Error(\"Expected 404, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/developers/9007199254740991"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Project API",
+      "item": [
+        {
+          "name": "Create project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Create project\", () => {",
+                  "    if (pm.response.code !== 201) throw new Error(\"Expected 201, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Object.keys(data).sort().join(\",\") === \"createdAt,description,githubUrl,ownerId,projectId,projectTitle,skillIds\")) throw new Error(\"Unexpected response DTO fields\");",
+                  "    if (!(Array.isArray(data.skillIds) && data.skillIds.length === 2 && data.skillIds.includes(Number(pm.variables.get('skillId1'))) && data.skillIds.includes(Number(pm.variables.get('skillId2'))))) throw new Error(\"Expected both skill IDs exactly once\");",
+                  "    if (!(data.projectId > 0 && data.createdAt && data.ownerId === Number(pm.collectionVariables.get(\"otherDeveloperId\")))) throw new Error(\"Invalid ID, owner or creation timestamp\");",
+                  "    pm.collectionVariables.set(\"projectId\", String(data.projectId));",
+                  "    pm.collectionVariables.set(\"projectCreatedAt\", data.createdAt);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"DevConnect Lab\",\n  \"description\": \"An API for developers\",\n  \"ownerId\": {{otherDeveloperId}},\n  \"githubUrl\": \"https://github.com/example/devconnect\",\n  \"skillIds\": [\n    {{skillId1}},\n    {{skillId2}},\n    {{skillId1}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create separate project for second developer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Create separate project for second developer\", () => {",
+                  "    if (pm.response.code !== 201) throw new Error(\"Expected 201, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"otherProjectId\", String(data.projectId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"Second developer project\",\n  \"description\": \"An API for developers\",\n  \"ownerId\": {{otherDeveloperId}},\n  \"githubUrl\": \"https://github.com/example/devconnect\",\n  \"skillIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Retrieve project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Retrieve project\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Object.keys(data).sort().join(\",\") === \"createdAt,description,githubUrl,ownerId,projectId,projectTitle,skillIds\")) throw new Error(\"Unexpected response DTO fields\");",
+                  "    if (!(data.projectId === Number(pm.collectionVariables.get(\"projectId\")))) throw new Error(\"Wrong project\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "List projects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 List projects\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(data.filter(item => item.projectId === Number(pm.collectionVariables.get(\"projectId\"))).length === 1)) throw new Error(\"Missing or repeated project\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects"
+          }
+        },
+        {
+          "name": "Reject missing project owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject missing project owner\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"DevConnect Lab\",\n  \"description\": \"An API for developers\",\n  \"ownerId\": 9007199254740991,\n  \"githubUrl\": \"https://github.com/example/devconnect\",\n  \"skillIds\": [\n    {{skillId1}},\n    {{skillId2}},\n    {{skillId1}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Replace project and owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Replace project and owner\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Object.keys(data).sort().join(\",\") === \"createdAt,description,githubUrl,ownerId,projectId,projectTitle,skillIds\")) throw new Error(\"Unexpected response DTO fields\");",
+                  "    if (!(Array.isArray(data.skillIds) && data.skillIds.length === 2 && data.skillIds.includes(Number(pm.variables.get('skillId1'))) && data.skillIds.includes(Number(pm.variables.get('skillId2'))))) throw new Error(\"Expected both skill IDs exactly once\");",
+                  "    if (!(data.ownerId === Number(pm.collectionVariables.get(\"developerId\")) && data.projectTitle === \"DevConnect Lab Updated\" && data.description === \"An updated API\" && data.githubUrl === \"https://github.com/example/devconnect-updated\")) throw new Error(\"PUT did not replace project fields\");",
+                  "    if (!(data.projectId === Number(pm.collectionVariables.get(\"projectId\")) && data.createdAt === pm.collectionVariables.get(\"projectCreatedAt\"))) throw new Error(\"PUT changed generated fields\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"DevConnect Lab Updated\",\n  \"description\": \"An updated API\",\n  \"ownerId\": {{developerId}},\n  \"githubUrl\": \"https://github.com/example/devconnect-updated\",\n  \"skillIds\": [\n    {{skillId1}},\n    {{skillId2}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Patch project link to null",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Patch project link to null\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Object.keys(data).sort().join(\",\") === \"createdAt,description,githubUrl,ownerId,projectId,projectTitle,skillIds\")) throw new Error(\"Unexpected response DTO fields\");",
+                  "    if (!(Array.isArray(data.skillIds) && data.skillIds.length === 2 && data.skillIds.includes(Number(pm.variables.get('skillId1'))) && data.skillIds.includes(Number(pm.variables.get('skillId2'))))) throw new Error(\"Expected both skill IDs exactly once\");",
+                  "    if (!(data.githubUrl === null && data.projectTitle === \"DevConnect Lab Updated\" && data.description === \"An updated API\" && data.ownerId === Number(pm.collectionVariables.get(\"developerId\")) && data.createdAt === pm.collectionVariables.get(\"projectCreatedAt\"))) throw new Error(\"PATCH did not clear the link or preserve omitted project fields\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"githubUrl\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject null project owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject null project owner\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject null project skills",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject null project skills\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillIds\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject nonexistent project skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject nonexistent project skill\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillIds\": [\n    9007199254740991\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject fractional project skill ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject fractional project skill ID\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillIds\": [\n    1.5\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject incomplete project replacement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject incomplete project replacement\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"Incomplete\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject malformed project JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Reject malformed project JSON\", () => {",
+                  "    if (pm.response.code !== 400) throw new Error(\"Expected 400, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"projectTitle\":",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Search matching projects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Search matching projects\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(data.filter(item => item.projectId === Number(pm.collectionVariables.get(\"projectId\"))).length === 1)) throw new Error(\"Matching project missing or repeated\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/search?skill={{skillName}}"
+          }
+        },
+        {
+          "name": "Search nonmatching projects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Search nonmatching projects\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(Array.isArray(data) && data.length === 0)) throw new Error(\"Expected empty project search\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/search?skill=no-such-lab-skill"
+          }
+        },
+        {
+          "name": "Retrieve projects by developer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Retrieve projects by developer\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(data.filter(item => item.projectId === Number(pm.collectionVariables.get(\"projectId\"))).length === 1 && !data.some(item => item.projectId === Number(pm.collectionVariables.get(\"otherProjectId\"))))) throw new Error(\"Project lookup returned the wrong owner's projects\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/developers/{{developerId}}"
+          }
+        },
+        {
+          "name": "Retrieve second developer's projects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Retrieve second developer's projects\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(data.filter(item => item.projectId === Number(pm.collectionVariables.get(\"otherProjectId\"))).length === 1 && !data.some(item => item.projectId === Number(pm.collectionVariables.get(\"projectId\"))))) throw new Error(\"Project lookup returned the transferred project\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/developers/{{otherDeveloperId}}"
+          }
+        },
+        {
+          "name": "Retrieve projects for unknown developer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Retrieve projects for unknown developer\", () => {",
+                  "    if (pm.response.code !== 404) throw new Error(\"Expected 404, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/developers/9007199254740991"
+          }
+        },
+        {
+          "name": "Clear project skills",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 Clear project skills\", () => {",
+                  "    if (pm.response.code !== 200) throw new Error(\"Expected 200, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "    const data = pm.response.json();",
+                  "    if (!(data.skillIds.length === 0 && data.ownerId === Number(pm.collectionVariables.get(\"developerId\")))) throw new Error(\"Expected skills cleared and owner retained\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skillIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Retrieve unknown project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Retrieve unknown project\", () => {",
+                  "    if (pm.response.code !== 404) throw new Error(\"Expected 404, got \" + pm.response.code + \": \" + pm.response.text());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/9007199254740991"
+          }
+        }
+      ]
+    }
+  ]
+}
